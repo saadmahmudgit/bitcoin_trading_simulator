@@ -66,8 +66,8 @@ class Balances:
         except (ZeroDivisionError):
                     self.BTC_percent_change = None
 
-        self.total_value = self.USD_balance + self.BTC_balance
-        self.total_value_previous = 0
+        self.total_value = self.USD_balance
+        self.total_value_previous = self.total_value
         self.total_value_dollar_change = self.total_value - self.total_value_previous
         
         try:
@@ -75,9 +75,34 @@ class Balances:
         except (ZeroDivisionError):
                     self.total_value_percent_change = None
 
+    def calc_change(self):
+        self.USD_dollar_change = self.USD_balance - self.USD_balance_previous
+        try:
+            self.USD_percent_change = self.USD_dollar_change / self.USD_balance_previous * 100
+        except (ZeroDivisionError):
+            self.USD_percent_change = None
+        self.BTC_dollar_change = self.BTC_balance - self.BTC_balance_previous
+        
+        try:
+            self.BTC_percent_change = self.BTC_dollar_change / self.BTC_balance_previous * 100
+        except (ZeroDivisionError):
+                    self.BTC_percent_change = None            
+        self.total_value_dollar_change = self.total_value - self.total_value_previous
+        
+        try:
+            self.total_value_percent_change = self.total_value_dollar_change / self.total_value_previous * 100
+        except (ZeroDivisionError):
+                    self.total_value_percent_change = None            
+            
+            
+                    
     def show_status_menu(self, latest, previous):
-        bitcoin_price_dollar_change = latest - previous
-        bitcoin_price_percent_change = (bitcoin_price_dollar_change/previous)*100
+        if previous is None:
+            bitcoin_price_dollar_change = 0
+            bitcoin_price_percent_change = 0
+        else:
+            bitcoin_price_dollar_change = latest - previous
+            bitcoin_price_percent_change = bitcoin_price_dollar_change / previous * 100
         
         print(self.line)
         print(f"USD: {self.USD_balance}")
@@ -98,6 +123,10 @@ class Balances:
         self.BTC_balance_previous = self.BTC_balance
         self.BTC_balance += n
         
+        self.total_value_previous = self.total_value
+        self.total_value = self.USD_balance + self.BTC_balance * latest
+        self.calc_change()
+        
         print(f"{n} BTC bought at {latest} USD")
         print(self.line)
         print(f"USD: {self.RED}{self.USD_balance}   |   {self.USD_dollar_change}   |   {self.USD_percent_change}{self.RESET}%")
@@ -110,42 +139,81 @@ class Balances:
         self.USD_balance += n * latest
         
         self.BTC_balance_previous = self.BTC_balance
-        self.BTC_balance -= n        
+        self.BTC_balance -= n   
+        
+        self.total_value_previous = self.total_value
+        self.total_value = self.USD_balance + self.BTC_balance * latest
+        self.calc_change()     
         
         print(f"{n} BTC sold at {latest} USD")
         print(self.line)
         print(f"USD: {self.GREEN}{self.USD_balance}   |   {self.USD_dollar_change}   |   {self.USD_percent_change}{self.RESET}%")
         print(f"BTC: {self.RED}{self.BTC_balance}   |   {self.BTC_dollar_change}   |   {self.BTC_percent_change}{self.RESET}%\n")
 
-def choice(account,latest,previous):
+def choice(account):
     valid_input = False
     while not valid_input:
-        prompt = input("  (b) buy   |   (s) sell   |   (r) refresh   |   (e) end\n").lower()
+        prompt = input("  (b)(x) buy   |   (s)(x) sell   |   (m) balance/price   |   (x) exit\n").lower()
         if prompt.startswith("b"):
-            n = float(prompt.strip("b"))
-            if account.USD_balance > n*bitcoin_price.latest:
-                valid_input = True
-                account.buy(n,latest,previous)
-            
+            try:    
+                n = float(prompt[1:].strip())
+                if not 0 < n < float("inf"):
+                    raise ValueError
+                price = bitcoin_price.latest
+                if account.USD_balance >= n * price:
+                    valid_input = True
+                    account.buy(n,price,bitcoin_price.previous)
+                else:
+                    print("Error: Insufficient funds")
+            except (ValueError):
+                pass
+                
         elif prompt.startswith("s"): 
-            n = float(prompt.strip("s"))
-            if account.BTC_balance >= n:
-                valid_input = True
-                account.sell(n,latest,previous)
-            # Sell
+            try:
+                n = float(prompt[1:].strip())
+                if not 0 < n < float("inf"):
+                    raise ValueError
+                price = bitcoin_price.latest
+                if account.BTC_balance >= n:
+                    valid_input = True
+                    account.sell(n,price,bitcoin_price.previous)
+                else:
+                    print("Error: Insufficient funds")
+                # Sell
+            except (ValueError):
+                print("Please enter in the form of (b/s)[number], e.g. to buy 1 BTC, type 'b1'")
+                print("To view balance and current BTC price, type 'm'")
+                print("To end trading simulation, type 'x'")
             
-        elif prompt == "e":
-            valid_input = True
-            print(f"Your closing balance is:\nUSD: {account.USD_balance}\nBTC: {account.BTC_balance}\nTotal value: {account.total_value}")
-            profit = account.total_value - account.starting_balance
-            if profit>0:
-                print(f"Congratulations, you made ${account.GREEN}{profit}{account.RESET}")
-                break
-            else:
-                print(f"Better luck next time, you lost ${account.RED}{profit}{account.RESET}")
-                break
+        elif prompt == "x":
+            validity = False
+            while not validity:
+                confirmation = input("Are you sure you would like to end the trading simulation? (y/n)").lower()
+                if confirmation == "y":
+                    validity = True
+                    price = bitcoin_price.latest
+                    account.total_value = account.USD_balance + account.BTC_balance * price
+                    valid_input = True
+                    print(f"Your closing balance is:\nUSD: {account.USD_balance}\nBTC: {account.BTC_balance}\nTotal value: {account.total_value}")
+                    profit = account.total_value - account.starting_balance
+                    if profit>0:
+                        print(f"Congratulations, you made ${account.GREEN}{profit:,.2f}{account.RESET}")
+                        return True
+                    elif profit<0:
+                        print(f"Better luck next time, you lost ${account.RED}{abs(profit):,.2f}{account.RESET}")
+                        return True
+                    else:
+                        print(f"Did you even trade once...?")
+                        return True
+                elif confirmation == "n":
+                    print("Returning to simulation...")
+                    validity = True
+                else:
+                    print("please enter 'y' or 'n'")
+                
+                
             
-        elif prompt == "r":
+        elif prompt == "m":
             account.show_status_menu(bitcoin_price.latest, bitcoin_price.previous)
             
         else:
@@ -153,13 +221,14 @@ def choice(account,latest,previous):
 
 def main():
     account = Balances()
-    bitcoin_price(account)
     print("Waiting for BTC price initialisation...")
-    
-    while account.counter>=2:
-        # RUN LOOP
-        account.show_status_menu(bitcoin_price.latest,bitcoin_price.previous)
-        choice(account,bitcoin_price.latest,bitcoin_price.previous)
+    bitcoin_price(account)
+    #Loop the main menu and options
+    while True:
+        account.show_status_menu(bitcoin_price.latest, bitcoin_price.previous)
+
+        if choice(account):
+            break
         
         
 
