@@ -70,6 +70,8 @@ class Balances:
         self.total_value_previous = self.total_value
         self.total_value_dollar_change = self.total_value - self.total_value_previous
         
+        self.last_displayed_price = None
+        
         try:
             self.total_value_percent_change = self.total_value_dollar_change / self.total_value_previous * 100
         except (ZeroDivisionError):
@@ -97,6 +99,8 @@ class Balances:
             
                     
     def show_status_menu(self, latest, previous):
+        previous = self.last_displayed_price
+
         if previous is None:
             bitcoin_price_dollar_change = 0
             bitcoin_price_percent_change = 0
@@ -105,14 +109,24 @@ class Balances:
             bitcoin_price_percent_change = bitcoin_price_dollar_change / previous * 100
         
         print(self.line)
+        print("Balance:")
         print(f"USD: {self.USD_balance}")
-        print(f"BTC: {self.BTC_balance}   |   {self.BTC_dollar_change}   |   {self.BTC_percent_change}%")
+        if self.BTC_dollar_change > 0:
+            print(f"BTC: {self.BTC_balance}{self.RESET}   |   Change: {self.GREEN}{self.BTC_dollar_change}{self.RESET}   |   % Change: {self.GREEN}{self.BTC_percent_change}{self.RESET}%")
+        elif self.BTC_dollar_change < 0:
+            print(f"BTC: {self.BTC_balance}{self.RESET}   |   Change: {self.RED}{self.BTC_dollar_change}{self.RESET}   |   % Change: {self.RED}{self.BTC_percent_change}{self.RESET}%")
+        else:
+            print(f"BTC: {self.BTC_balance}{self.RESET}   |   Change: {self.YELLOW}{self.BTC_dollar_change}{self.RESET}   |   % Change: {self.YELLOW}{self.BTC_percent_change}{self.RESET}%") 
+            
         print(self.line)
         if bitcoin_price_dollar_change > 0:
-            print(f"{self.GREEN}Bitcoin price: {latest}   |   {bitcoin_price_dollar_change}   |   {bitcoin_price_percent_change}{self.RESET}")
+            print(f"{self.GREEN}Bitcoin price: {latest}{self.RESET}   |   Change: {self.GREEN}{bitcoin_price_dollar_change}{self.RESET}   |   % Change: {self.GREEN}{bitcoin_price_percent_change}{self.RESET}")
+        elif bitcoin_price_dollar_change < 0:
+            print(f"{self.RED}Bitcoin price: {latest}{self.RESET}   |   Change: {self.RED}{bitcoin_price_dollar_change}{self.RESET}   |   % Change: {self.RED}{bitcoin_price_percent_change}{self.RESET}")
         else:
-            print(f"{self.RED}Bitcoin price: {latest}   |   {bitcoin_price_dollar_change}   |   {bitcoin_price_percent_change}{self.RESET}")
+            print(f"{self.YELLOW}Bitcoin price: {latest}{self.RESET}   |   Change: {self.YELLOW}{bitcoin_price_dollar_change}{self.RESET}   |   % Change: {self.YELLOW}{bitcoin_price_percent_change}{self.RESET}")
         print(self.line)
+        self.last_displayed_price = latest
 
     def buy(self, n: float, latest, previous):
         # USD -= n * price
@@ -129,8 +143,8 @@ class Balances:
         
         print(f"{n} BTC bought at {latest} USD")
         print(self.line)
-        print(f"USD: {self.RED}{self.USD_balance}   |   {self.USD_dollar_change}   |   {self.USD_percent_change}{self.RESET}%")
-        print(f"BTC: {self.GREEN}{self.BTC_balance}   |   {self.BTC_dollar_change}   |   {self.BTC_percent_change}{self.RESET}%\n")        
+        print(f"USD: {self.USD_balance}   |   Change: -{self.RED}{self.USD_dollar_change}{self.RESET}   |   % Change: {self.RED}{self.USD_percent_change}{self.RESET}%")
+        print(f"BTC: {self.BTC_balance}   |   Change: +{self.GREEN}{self.BTC_dollar_change}{self.RESET}   |   % Change: {self.GREEN}{self.BTC_percent_change}{self.RESET}%\n")        
 
     def sell(self, n: float, latest, previous):
         # USD += n * price
@@ -147,13 +161,13 @@ class Balances:
         
         print(f"{n} BTC sold at {latest} USD")
         print(self.line)
-        print(f"USD: {self.GREEN}{self.USD_balance}   |   {self.USD_dollar_change}   |   {self.USD_percent_change}{self.RESET}%")
-        print(f"BTC: {self.RED}{self.BTC_balance}   |   {self.BTC_dollar_change}   |   {self.BTC_percent_change}{self.RESET}%\n")
+        print(f"USD: {self.USD_balance}   |   Change: +{self.GREEN}{self.USD_dollar_change}{self.RESET}   |   % Change: {self.GREEN}{self.USD_percent_change}{self.RESET}%")
+        print(f"BTC: {self.BTC_balance}   |   Change: -{self.RED}{self.BTC_dollar_change}{self.RESET}   |   % Change: {self.RED}{self.BTC_percent_change}{self.RESET}%\n")
 
 def choice(account):
     valid_input = False
     while not valid_input:
-        prompt = input("  (b)(x) buy   |   (s)(x) sell   |   (m) balance/price   |   (x) exit\n").lower()
+        prompt = input("\n\n  (b)(x) buy   |   (s)(x) sell   |   (m) balance/price   |   (x) exit\n").lower()
         if prompt.startswith("b"):
             try:    
                 n = float(prompt[1:].strip())
