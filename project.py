@@ -237,7 +237,7 @@ def choice(account):
                 if confirmation == "y":
                     validity = True
                     price = bitcoin_price.latest
-                    account.total_value = account.USD_balance + account.BTC_balance * price
+                    account.total_value = account.USD_balance + account.BTC_balance
                     valid_input = True
                     print(f"Your closing balance is:\nUSD: {account.USD_balance}\nBTC: {account.BTC_balance}\nTotal value: {account.total_value}")
                     profit = account.total_value - account.starting_balance
