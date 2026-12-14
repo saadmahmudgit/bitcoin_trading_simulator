@@ -4,8 +4,8 @@ import websocket
 
 def bitcoin_price(account):
     if not hasattr(bitcoin_price, "ws"):
-        bitcoin_price.previous = None
-        bitcoin_price.latest = None                             # init variable for BTC price
+        bitcoin_price.previous = 0
+        bitcoin_price.latest = 0                             # init variable for BTC price
         bitcoin_price.ready = threading.Event()
 
         def on_open(ws):
@@ -39,7 +39,7 @@ def bitcoin_price(account):
 
 class Balances:
     def __init__(self):
-        self.starting_balance = 1000000
+        self.starting_balance = 1000000.00
         self.line = "-"*30
         self.counter = 0
 
@@ -48,121 +48,156 @@ class Balances:
         self.YELLOW = "\033[33m"
         self.RESET = "\033[0m"
         
-        self.USD_balance = 1000000
-        self.USD_balance_previous = 1000000
+        self.USD_balance = 1000000.00
+        self.USD_balance_previous = 1000000.00
         self.USD_dollar_change = self.USD_balance - self.USD_balance_previous
         
         try:
             self.USD_percent_change = self.USD_dollar_change / self.USD_balance_previous * 100
         except (ZeroDivisionError):
-            self.USD_percent_change = None
-            
+            self.USD_percent_change = 0
+
+        self.BTC_amount = 0
+        self.BTC_amount_previous = 0
         self.BTC_balance = 0
         self.BTC_balance_previous = 0
         self.BTC_dollar_change = self.BTC_balance - self.BTC_balance_previous
+
+        
         
         try:
             self.BTC_percent_change = self.BTC_dollar_change / self.BTC_balance_previous * 100
         except (ZeroDivisionError):
-                    self.BTC_percent_change = None
+            self.BTC_percent_change = 0
 
         self.total_value = self.USD_balance
         self.total_value_previous = self.total_value
         self.total_value_dollar_change = self.total_value - self.total_value_previous
         
-        self.last_displayed_price = None
+        self.last_displayed_price = 0
         
         try:
             self.total_value_percent_change = self.total_value_dollar_change / self.total_value_previous * 100
         except (ZeroDivisionError):
-                    self.total_value_percent_change = None
+            self.total_value_percent_change = 0
 
     def calc_change(self):
         self.USD_dollar_change = self.USD_balance - self.USD_balance_previous
         try:
             self.USD_percent_change = self.USD_dollar_change / self.USD_balance_previous * 100
         except (ZeroDivisionError):
-            self.USD_percent_change = None
+            self.USD_percent_change = 0
+        
+       
         self.BTC_dollar_change = self.BTC_balance - self.BTC_balance_previous
+        self.BTC_amount_previous = self.BTC_amount
         
         try:
             self.BTC_percent_change = self.BTC_dollar_change / self.BTC_balance_previous * 100
         except (ZeroDivisionError):
-                    self.BTC_percent_change = None            
+            self.BTC_percent_change = 0            
         self.total_value_dollar_change = self.total_value - self.total_value_previous
         
         try:
             self.total_value_percent_change = self.total_value_dollar_change / self.total_value_previous * 100
         except (ZeroDivisionError):
-                    self.total_value_percent_change = None            
+            self.total_value_percent_change = 0            
             
             
                     
     def show_status_menu(self, latest, previous):
         previous = self.last_displayed_price
 
-        if previous is None:
+        if previous == 0:
             bitcoin_price_dollar_change = 0
             bitcoin_price_percent_change = 0
         else:
             bitcoin_price_dollar_change = latest - previous
             bitcoin_price_percent_change = bitcoin_price_dollar_change / previous * 100
         
-        print(self.line)
-        print("Balance:")
-        print(f"USD: {self.USD_balance}")
+        self.BTC_balance_previous = self.BTC_balance
+        self.BTC_balance = self.BTC_amount * latest
+        
+        self.total_value_previous = self.total_value
+        self.total_value = self.USD_balance + self.BTC_balance
+        self.calc_change()
+        
+        print(self.line+"\n")
+        print("Balance:\n")
+        print(f"USD: ${self.USD_balance:,.2f}")
         if self.BTC_dollar_change > 0:
-            print(f"BTC: {self.BTC_balance}{self.RESET}   |   Change: {self.GREEN}{self.BTC_dollar_change}{self.RESET}   |   % Change: {self.GREEN}{self.BTC_percent_change}{self.RESET}%")
+            print(f"BTC: {self.BTC_amount} = $({self.BTC_balance:,.2f}) {self.RESET}   |   Change: +{self.GREEN}${self.BTC_dollar_change:,.2f}{self.RESET}   |   % Change: +{self.GREEN}{self.BTC_percent_change:,.2f}{self.RESET}%\n")
         elif self.BTC_dollar_change < 0:
-            print(f"BTC: {self.BTC_balance}{self.RESET}   |   Change: {self.RED}{self.BTC_dollar_change}{self.RESET}   |   % Change: {self.RED}{self.BTC_percent_change}{self.RESET}%")
+            print(f"BTC: {self.BTC_amount} = $({self.BTC_balance:,.2f}){self.RESET}   |   Change: -{self.RED}${self.BTC_dollar_change:,.2f}{self.RESET}   |   % Change: -{self.RED}{self.BTC_percent_change:,.2f}{self.RESET}%\n")
         else:
-            print(f"BTC: {self.BTC_balance}{self.RESET}   |   Change: {self.YELLOW}{self.BTC_dollar_change}{self.RESET}   |   % Change: {self.YELLOW}{self.BTC_percent_change}{self.RESET}%") 
-            
+            print(f"BTC: {self.BTC_amount} = $({self.BTC_balance:,.2f}){self.RESET}   |   Change: {self.YELLOW}${self.BTC_dollar_change:,.2f}{self.RESET}   |   % Change: {self.YELLOW}{self.BTC_percent_change:,.2f}{self.RESET}%\n") 
+        if self.total_value_dollar_change > 0:
+            print(f"Wallet value: ${self.total_value:,.2f}{self.RESET}   |   Change: +{self.GREEN}${self.total_value_dollar_change:,.2f}{self.RESET}   |   % Change: +{self.GREEN}{self.total_value_percent_change:,.2f}{self.RESET}%")
+        elif self.total_value_dollar_change < 0:
+            print(f"Wallet value: ${self.total_value:,.2f}{self.RESET}   |   Change: -{self.RED}${self.total_value_dollar_change:,.2f}{self.RESET}   |   % Change: -{self.RED}{self.total_value_percent_change:,.2f}{self.RESET}%")
+        else:
+            print(f"Wallet value: ${self.total_value:,.2f}{self.RESET}   |   Change: {self.YELLOW}${self.total_value_dollar_change:,.2f}{self.RESET}   |   % Change: {self.YELLOW}{self.total_value_percent_change:,.2f}{self.RESET}%")       
         print(self.line)
         if bitcoin_price_dollar_change > 0:
-            print(f"{self.GREEN}Bitcoin price: {latest}{self.RESET}   |   Change: {self.GREEN}{bitcoin_price_dollar_change}{self.RESET}   |   % Change: {self.GREEN}{bitcoin_price_percent_change}{self.RESET}")
+            print(f"{self.GREEN}Bitcoin price: {latest}{self.RESET}   |   Change: +{self.GREEN}${bitcoin_price_dollar_change:,.2f}{self.RESET}   |   % Change: +{self.GREEN}{bitcoin_price_percent_change:,.2f}{self.RESET}")
         elif bitcoin_price_dollar_change < 0:
-            print(f"{self.RED}Bitcoin price: {latest}{self.RESET}   |   Change: {self.RED}{bitcoin_price_dollar_change}{self.RESET}   |   % Change: {self.RED}{bitcoin_price_percent_change}{self.RESET}")
+            print(f"{self.RED}Bitcoin price: {latest}{self.RESET}   |   Change: -{self.RED}${bitcoin_price_dollar_change:,.2f}{self.RESET}   |   % Change: -{self.RED}{bitcoin_price_percent_change:,.2f}{self.RESET}")
         else:
-            print(f"{self.YELLOW}Bitcoin price: {latest}{self.RESET}   |   Change: {self.YELLOW}{bitcoin_price_dollar_change}{self.RESET}   |   % Change: {self.YELLOW}{bitcoin_price_percent_change}{self.RESET}")
+            print(f"{self.YELLOW}Bitcoin price: {latest}{self.RESET}   |   Change: {self.YELLOW}${bitcoin_price_dollar_change:,.2f}{self.RESET}   |   % Change: {self.YELLOW}{bitcoin_price_percent_change:,.2f}%{self.RESET}")
         print(self.line)
         self.last_displayed_price = latest
 
     def buy(self, n: float, latest, previous):
+        print("\n"*10)
         # USD -= n * price
         # BTC += n
         self.USD_balance_previous = self.USD_balance
         self.USD_balance -= n * latest
         
+        self.BTC_amount_previous = self.BTC_amount
+        self.BTC_amount += n
         self.BTC_balance_previous = self.BTC_balance
-        self.BTC_balance += n
-        
+        self.BTC_balance = self.BTC_amount * latest
+
         self.total_value_previous = self.total_value
-        self.total_value = self.USD_balance + self.BTC_balance * latest
+        self.total_value = self.USD_balance + self.BTC_amount * latest
         self.calc_change()
-        
+        print("\n"*10)
         print(f"{n} BTC bought at {latest} USD")
         print(self.line)
-        print(f"USD: {self.USD_balance}   |   Change: -{self.RED}{self.USD_dollar_change}{self.RESET}   |   % Change: {self.RED}{self.USD_percent_change}{self.RESET}%")
-        print(f"BTC: {self.BTC_balance}   |   Change: +{self.GREEN}{self.BTC_dollar_change}{self.RESET}   |   % Change: {self.GREEN}{self.BTC_percent_change}{self.RESET}%\n")        
+        print(f"USD: ${self.USD_balance}   |   Change: -{self.RED}${self.USD_dollar_change:,.2f}{self.RESET}   |   % Change: -{self.RED}{self.USD_percent_change:,.2f}{self.RESET}%")
+        print(f"BTC: {self.BTC_amount} = $({self.BTC_balance:,.2f})   |   Change: +{self.GREEN}${self.BTC_dollar_change:,.2f}{self.RESET}   |   % Change: +{self.GREEN}{self.BTC_percent_change:,.2f}{self.RESET}%\n")
+        
 
     def sell(self, n: float, latest, previous):
+        print("\n"*10)
         # USD += n * price
         # BTC -= n
         self.USD_balance_previous = self.USD_balance
         self.USD_balance += n * latest
         
+        self.BTC_amount_previous = self.BTC_amount
+        self.BTC_amount -= n   
         self.BTC_balance_previous = self.BTC_balance
-        self.BTC_balance -= n   
-        
+        self.BTC_balance = self.BTC_amount * latest
+
         self.total_value_previous = self.total_value
-        self.total_value = self.USD_balance + self.BTC_balance * latest
+        self.total_value = self.USD_balance + self.BTC_balance
         self.calc_change()     
         
+        print("\n"*10)
         print(f"{n} BTC sold at {latest} USD")
         print(self.line)
-        print(f"USD: {self.USD_balance}   |   Change: +{self.GREEN}{self.USD_dollar_change}{self.RESET}   |   % Change: {self.GREEN}{self.USD_percent_change}{self.RESET}%")
-        print(f"BTC: {self.BTC_balance}   |   Change: -{self.RED}{self.BTC_dollar_change}{self.RESET}   |   % Change: {self.RED}{self.BTC_percent_change}{self.RESET}%\n")
+        print(f"USD: @{self.USD_balance:,.2f}   |   Change: +{self.GREEN}${self.USD_dollar_change:,.2f}{self.RESET}   |   % Change: {self.GREEN}+{self.USD_percent_change:,.2f}{self.RESET}%")
+        print(f"BTC: {self.BTC_amount} = $({self.BTC_balance:,.2f})   |   Change: -{self.RED}${self.BTC_dollar_change:,.2f}{self.RESET}   |   % Change: {self.RED}-{self.BTC_percent_change:,.2f}{self.RESET}%\n")
+        
+def validate_amount(prompt):
+    n = float(prompt[1:].strip())
+
+    if not 0 < n < float("inf"):
+        raise ValueError("Amount must be positive and finite")
+
+    return n
 
 def choice(account):
     valid_input = False
@@ -170,9 +205,7 @@ def choice(account):
         prompt = input("\n\n  (b)(x) buy   |   (s)(x) sell   |   (m) balance/price   |   (x) exit\n").lower()
         if prompt.startswith("b"):
             try:    
-                n = float(prompt[1:].strip())
-                if not 0 < n < float("inf"):
-                    raise ValueError
+                n = validate_amount(prompt)
                 price = bitcoin_price.latest
                 if account.USD_balance >= n * price:
                     valid_input = True
@@ -184,11 +217,9 @@ def choice(account):
                 
         elif prompt.startswith("s"): 
             try:
-                n = float(prompt[1:].strip())
-                if not 0 < n < float("inf"):
-                    raise ValueError
+                n = validate_amount(prompt)
                 price = bitcoin_price.latest
-                if account.BTC_balance >= n:
+                if account.BTC_balance >= n:    
                     valid_input = True
                     account.sell(n,price,bitcoin_price.previous)
                 else:
@@ -228,6 +259,7 @@ def choice(account):
                 
             
         elif prompt == "m":
+            print("\n"*10)
             account.show_status_menu(bitcoin_price.latest, bitcoin_price.previous)
             
         else:
@@ -239,6 +271,7 @@ def main():
     bitcoin_price(account)
     #Loop the main menu and options
     while True:
+        print("\n"*10)
         account.show_status_menu(bitcoin_price.latest, bitcoin_price.previous)
 
         if choice(account):
@@ -248,4 +281,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
