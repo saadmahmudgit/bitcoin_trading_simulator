@@ -188,7 +188,7 @@ class Balances:
         print("\n"*10)
         print(f"{n} BTC sold at {latest} USD")
         print(self.line)
-        print(f"USD: @{self.USD_balance:,.2f}   |   Change: +{self.GREEN}${self.USD_dollar_change:,.2f}{self.RESET}   |   % Change: {self.GREEN}+{self.USD_percent_change:,.2f}{self.RESET}%")
+        print(f"USD: ${self.USD_balance:,.2f}   |   Change: +{self.GREEN}${self.USD_dollar_change:,.2f}{self.RESET}   |   % Change: {self.GREEN}+{self.USD_percent_change:,.2f}{self.RESET}%")
         print(f"BTC: {self.BTC_amount} = $({self.BTC_balance:,.2f})   |   Change: -{self.RED}${self.BTC_dollar_change:,.2f}{self.RESET}   |   % Change: {self.RED}-{self.BTC_percent_change:,.2f}{self.RESET}%\n")
         
 def validate_amount(prompt):
