@@ -35,7 +35,7 @@ def bitcoin_price(account):
     if not bitcoin_price.ready.wait(timeout=10):                # wait up to 10 secs for first BTC price
         raise TimeoutError("No Bitcoin price received")
 
-    return (bitcoin_price.latest,bitcoin_price.previous)                                 # return latest BTC price
+    return (bitcoin_price.latest,bitcoin_price.previous)        # return latest BTC price
 
 class Balances:
     def __init__(self):
@@ -202,7 +202,7 @@ def validate_amount(prompt):
 def choice(account):
     valid_input = False
     while not valid_input:
-        prompt = input("\n\n  (b)(x) buy   |   (s)(x) sell   |   (m) balance/price   |   (x) exit\n").lower()
+        prompt = input("\n\n  (b)(x) buy   |   (s)(x) sell   |   [Enter] balance/price   |   (x) exit\n").lower()
         if prompt.startswith("b"):
             try:    
                 n = validate_amount(prompt)
@@ -258,7 +258,7 @@ def choice(account):
                 
                 
             
-        elif prompt == "m":
+        elif prompt == "":
             print("\n"*10)
             account.show_status_menu(bitcoin_price.latest, bitcoin_price.previous)
             
